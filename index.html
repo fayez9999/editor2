@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>GemTrue — Gemstone Color Studio</title>
+  <style>
+    :root {
+      --bg: #18181b;
+      --panel: #202024;
+      --border: #2e2e34;
+      --text: #e4e4e7;
+      --muted: #a1a1aa;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    header {
+      min-height: 52px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      gap: 8px;
+      flex-shrink: 0;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      font-weight: 600;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    button, .file-btn {
+      background: #2c2c32;
+      color: var(--text);
+      border: 1px solid #3f3f46;
+      padding: 7px 11px;
+      border-radius: 7px;
+      font-size: 13px;
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    button.primary, .file-btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    button.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* iOS-safe hidden file input */
+    .ios-file-input {
+      position: fixed;
+      top: -1000px;
+      left: -1000px;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+    }
+
+    main {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+    }
+
+    .workspace {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      padding: 12px;
+      overflow: hidden;
+      background: #141417;
+    }
+
+    .dropzone {
+      border: 2px dashed #3f3f46;
+      border-radius: 12px;
+      padding: 32px 24px;
+      text-align: center;
+      color: var(--muted);
+      max-width: 380px;
+    }
+
+    .dropzone h2 { color: var(--text); font-size: 17px; margin-bottom: 8px; }
+    .dropzone p { font-size: 13px; line-height: 1.45; margin-bottom: 16px; }
+
+    /* Real <img> so iPhone long-press "Save to Photos" works */
+    #previewImg {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      display: none;
+      border-radius: 6px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.55);
+      -webkit-touch-callout: default;
+      user-select: auto;
+      -webkit-user-select: auto;
+    }
+
+    #previewImg.eyedropper-mode {
+      cursor: crosshair;
+      outline: 2px solid var(--accent);
+    }
+
+    .badge {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: rgba(0, 0, 0, 0.78);
+      color: #fff;
+      font-size: 11px;
+      padding: 5px 9px;
+      border-radius: 5px;
+      display: none;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .save-hint {
+      position: absolute;
+      bottom: 8px;
+      background: rgba(0, 0, 0, 0.65);
+      color: #d4d4d8;
+      font-size: 11px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      display: none;
+      pointer-events: none;
+    }
+
+    aside {
+      width: 320px;
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 14px;
+      flex-shrink: 0;
+    }
+
+    .section {
+      margin-bottom: 18px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .section:last-child { border-bottom: none; }
+
+    .section-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .control { margin-bottom: 12px; }
+    .control:last-child { margin-bottom: 0; }
+
+    .control-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      margin-bottom: 6px;
+    }
+
+    .control-val {
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: #27272c;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      height: 24px;
+      cursor: pointer;
+    }
+
+    .wb-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .wb-row button { flex: 1; font-size: 12.5px; padding: 8px; }
+
+    .hint {
+      font-size: 11.5px;
+      color: var(--muted);
+      line-height: 1.4;
+      margin-top: 6px;
+    }
+
+    /* Full-Res Save Modal for iPhone */
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.88);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 100;
+    }
+
+    .modal.open { display: flex; }
+
+    .modal-tip {
+      color: #fff;
+      font-size: 14px;
+      font-weight: 500;
+      margin-bottom: 12px;
+      text-align: center;
+    }
+
+    .modal img {
+      max-width: 100%;
+      max-height: 70dvh;
+      border-radius: 8px;
+      object-fit: contain;
+      -webkit-touch-callout: default;
+    }
+
+    .modal-actions {
+      margin-top: 14px;
+      display: flex;
+      gap: 10px;
+    }
+
+    /* Mobile / iPhone Layout */
+    @media (max-width: 768px) {
+      main { flex-direction: column; }
+      .workspace {
+        flex: none;
+        height: 44dvh;
+        border-bottom: 1px solid var(--border);
+      }
+      aside {
+        width: 100%;
+        flex: 1;
+        border-left: none;
+        padding-bottom: 40px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">💎 GemTrue</div>
+    <div class="header-actions">
+      <label class="file-btn" for="fileInput">Open</label>
+      <button id="compareBtn" disabled>Original</button>
+      <button id="resetBtn" disabled>Reset</button>
+      <button id="exportBtn" class="primary" disabled>Save Full-Res</button>
+    </div>
+  </header>
+
+  <input type="file" id="fileInput" class="ios-file-input" accept="image/*" />
+
+  <main>
+    <div class="workspace" id="workspace">
+      <div class="badge" id="statusBadge">ORIGINAL</div>
+      <div class="dropzone" id="dropzone">
+        <h2>Upload a Gemstone Photo</h2>
+        <p>Tap below to pick a photo from your iPhone Library. All edits stay private on your device.</p>
+        <label class="file-btn primary" for="fileInput">Choose Photo</label>
+      </div>
+      <img id="previewImg" alt="Edited gemstone preview" />
+      <div class="save-hint" id="saveHint">Long-press photo to Save to Photos</div>
+    </div>
+
+    <aside>
+      <div class="section">
+        <div class="section-title">1. White Balance</div>
+        <div class="wb-row">
+          <button id="eyedropperBtn" disabled>💧 Pick Neutral Gray/White</button>
+        </div>
+        <div class="control">
+          <div class="control-header"><span>Temperature (Blue ↔ Amber)</span><span class="control-val" data-reset="temp">0</span></div>
+          <input type="range" id="temp" min="-100" max="100" value="0" />
+        </div>
+        <div class="control">
+          <div class="control-header"><span>Tint (Green ↔ Magenta)</span><span class="control-val" data-reset="tint">0</span></div>
+          <input type="range" id="tint" min="-100" max="100" value="0" />
+        </div>
+        <p class="hint">Tap the eyedropper, then tap a white or gray area near the stone to remove lamp color cast.</p>
+      </div>
+
+      <div class="section">
+        <div class="section-title">2. Light &amp; Facets</div>
+        <div class="control">
+          <div class="control-header"><span>Exposure</span><span class="control-val" data-reset="exposure">0.00</span></div>
+          <input type="range" id="exposure" min="-1.5" max="1.5" step="0.05" value="0" />
+        </div>
+        <div class="control">
+          <div class="control-header"><span>Contrast</span><span class="control-val" data-reset="contrast">0</span></div>
+          <input type="range" id="contrast" min="-100" max="100" value="0" />
+        </div>
+        <div class="control">
+          <div class="control-header"><span>Highlights (Glare)</span><span class="control-val" data-reset="highlights">0</span></div>
+          <input type="range" id="highlights" min="-100" max="100" value="0" />
+        </div>
+        <div class="control">
+          <div class="control-header"><span>Shadows (Extinction)</span><span class="control-val" data-reset="shadows">0</span></div>
+          <input type="range" id="shadows" min="-100" max="100" value="0" />
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">3. Overall Color</div>
+        <div class="control">
+          <div class="control-header"><span>Vibrance</span><span class="control-val" data-reset="vibrance">0</span></div>
+          <input type="range" id="vibrance" min="-100" max="100" value="0" />
+        </div>
+        <div class="control">
+          <div class="control-header"><span>Saturation</span><span class="control-val" data-reset="saturation">0</span></div>
+          <input type="range" id="saturation" min="-100" max="100" value="0" />
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">4. Gemstone Hue Fixers</div>
+        <div class="control">
+          <div class="control-header"><span>Red / Pink (Orange ↔ Crimson)</span><span class="control-val" data-reset="hueRed">0°</span></div>
+          <input type="range" id="hueRed" min="-30" max="30" value="0" />
+        </div>
+        <div class="control">
+          <div class="control-header"><span>Green / Teal (Yellow ↔ Blue)</span><span class="control-val" data-reset="hueGreen">0°</span></div>
+          <input type="range" id="hueGreen" min="-30" max="30" value="0" />
+        </div>
+        <div class="control">
+          <div class="control-header"><span>Blue / Violet (Cyan ↔ Purple)</span><span class="control-val" data-reset="hueBlue">0°</span></div>
+          <input type="range" id="hueBlue" min="-30" max="30" value="0" />
+        </div>
+        <p class="hint">Tap any number badge to reset that slider to 0.</p>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Full-Res Save Modal -->
+  <div class="modal" id="saveModal">
+    <div class="modal-tip">Long-press the image below → "Save to Photos"</div>
+    <img id="fullResImg" alt="Full resolution edited gemstone" />
+    <div class="modal-actions">
+      <a id="downloadLink" download="gemstone-true-color.jpg" style="text-decoration:none;">
+        <button class="primary" type="button">Download File</button>
+      </a>
+      <button id="closeModalBtn" type="button">Done</button>
+    </div>
+  </div>
+
+  <script>
+    // Offscreen canvas for fast pixel processing
+    const workCanvas = document.createElement("canvas");
+    const ctx = workCanvas.getContext("2d", { willReadFrequently: true });
+
+    const previewImg = document.getElementById("previewImg");
+    const dropzone = document.getElementById("dropzone");
+    const statusBadge = document.getElementById("statusBadge");
+    const saveHint = document.getElementById("saveHint");
+    const fileInput = document.getElementById("fileInput");
+
+    const eyedropperBtn = document.getElementById("eyedropperBtn");
+    const compareBtn = document.getElementById("compareBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const exportBtn = document.getElementById("exportBtn");
+
+    const saveModal = document.getElementById("saveModal");
+    const fullResImg = document.getElementById("fullResImg");
+    const downloadLink = document.getElementById("downloadLink");
+    const closeModalBtn = document.getElementById("closeModalBtn");
+
+    let originalImage = null;
+    let previewOriginalData = null;
+    let originalDataUrl = "";
+    let eyedropperActive = false;
+    let showingOriginal = false;
+    let renderScheduled = false;
+
+    let wbR = 1, wbG = 1, wbB = 1;
+
+    const sliderIds = [
+      "temp", "tint", "exposure", "contrast",
+      "highlights", "shadows", "vibrance", "saturation",
+      "hueRed", "hueGreen", "hueBlue"
+    ];
+
+    const sliders = {};
+    sliderIds.forEach(id => {
+      sliders[id] = document.getElementById(id);
+      sliders[id].addEventListener("input", () => {
+        updateReadouts();
+        scheduleRender();
+      });
+    });
+
+    // Tap value badge to reset single slider (easier than double-click on iPhone)
+    document.querySelectorAll(".control-val").forEach(el => {
+      el.addEventListener("click", () => {
+        const key = el.dataset.reset;
+        if (sliders[key]) {
+          sliders[key].value = 0;
+          updateReadouts();
+          scheduleRender();
+        }
+      });
+    });
+
+    function updateReadouts() {
+      document.querySelectorAll(".control-val").forEach(el => {
+        const key = el.dataset.reset;
+        const val = parseFloat(sliders[key].value);
+        if (key === "exposure") el.textContent = val.toFixed(2);
+        else if (key.startsWith("hue")) el.textContent = `${val}°`;
+        else el.textContent = val;
+      });
+    }
+
+    function getParams() {
+      return {
+        wbR, wbG, wbB,
+        temp: parseFloat(sliders.temp.value),
+        tint: parseFloat(sliders.tint.value),
+        exposure: parseFloat(sliders.exposure.value),
+        contrast: parseFloat(sliders.contrast.value),
+        highlights: parseFloat(sliders.highlights.value),
+        shadows: parseFloat(sliders.shadows.value),
+        vibrance: parseFloat(sliders.vibrance.value),
+        saturation: parseFloat(sliders.saturation.value),
+        hueRed: parseFloat(sliders.hueRed.value),
+        hueGreen: parseFloat(sliders.hueGreen.value),
+        hueBlue: parseFloat(sliders.hueBlue.value),
+      };
+    }
+
+    // iOS-safe Image Loader (handles blank file.type & large iPhone photos)
+    function loadImageFile(file) {
+      if (!file) return;
+      const objectUrl = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(objectUrl);
+        originalImage = img;
+        setupPreviewCanvas(img);
+        resetAll();
+        dropzone.style.display = "none";
+        previewImg.style.display = "block";
+        saveHint.style.display = "block";
+        eyedropperBtn.disabled = false;
+        compareBtn.disabled = false;
+        resetBtn.disabled = false;
+        exportBtn.disabled = false;
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(objectUrl);
+        alert("Could not load this image format. Try taking a screenshot or converting to JPEG.");
+      };
+      img.src = objectUrl;
+    }
+
+    function setupPreviewCanvas(img) {
+      // Keep preview crisp yet fast on iPhone
+      const maxDim = 900;
+      let w = img.naturalWidth;
+      let h = img.naturalHeight;
+      if (w > maxDim || h > maxDim) {
+        const scale = maxDim / Math.max(w, h);
+        w = Math.round(w * scale);
+        h = Math.round(h * scale);
+      }
+      workCanvas.width = w;
+      workCanvas.height = h;
+      ctx.drawImage(img, 0, 0, w, h);
+      previewOriginalData = ctx.getImageData(0, 0, w, h);
+      originalDataUrl = workCanvas.toDataURL("image/jpeg", 0.92);
+    }
+
+    fileInput.addEventListener("change", e => {
+      const file = e.target.files && e.target.files[0];
+      if (file) loadImageFile(file);
+      // Reset input so choosing the same photo again works
+      fileInput.value = "";
+    });
+
+    // Eyedropper White Balance
+    eyedropperBtn.addEventListener("click", () => {
+      eyedropperActive = !eyedropperActive;
+      eyedropperBtn.classList.toggle("active", eyedropperActive);
+      previewImg.classList.toggle("eyedropper-mode", eyedropperActive);
+      statusBadge.textContent = "TAP A NEUTRAL GRAY OR WHITE AREA";
+      statusBadge.style.display = eyedropperActive ? "block" : "none";
+    });
+
+    previewImg.addEventListener("click", e => {
+      if (!eyedropperActive || !previewOriginalData) return;
+      const rect = previewImg.getBoundingClientRect();
+      const x = Math.floor((e.clientX - rect.left) * (workCanvas.width / rect.width));
+      const y = Math.floor((e.clientY - rect.top) * (workCanvas.height / rect.height));
+
+      let rSum = 0, gSum = 0, bSum = 0, count = 0;
+      const d = previewOriginalData.data;
+      for (let dy = -2; dy <= 2; dy++) {
+        for (let dx = -2; dx <= 2; dx++) {
+          const px = Math.min(workCanvas.width - 1, Math.max(0, x + dx));
+          const py = Math.min(workCanvas.height - 1, Math.max(0, y + dy));
+          const i = (py * workCanvas.width + px) * 4;
+          rSum += d[i];
+          gSum += d[i + 1];
+          bSum += d[i + 2];
+          count++;
+        }
+      }
+
+      const rAvg = Math.max(1, rSum / count);
+      const gAvg = Math.max(1, gSum / count);
+      const bAvg = Math.max(1, bSum / count);
+      const gray = (rAvg + gAvg + bAvg) / 3;
+
+      wbR = Math.min(2.5, Math.max(0.4, gray / rAvg));
+      wbG = Math.min(2.5, Math.max(0.4, gray / gAvg));
+      wbB = Math.min(2.5, Math.max(0.4, gray / bAvg));
+
+      eyedropperActive = false;
+      eyedropperBtn.classList.remove("active");
+      previewImg.classList.remove("eyedropper-mode");
+      statusBadge.style.display = "none";
+      renderPreview();
+    });
+
+    // Toggle Original Compare (tap-friendly on iPhone)
+    compareBtn.addEventListener("click", () => {
+      if (!previewOriginalData) return;
+      showingOriginal = !showingOriginal;
+      compareBtn.classList.toggle("active", showingOriginal);
+      if (showingOriginal) {
+        previewImg.src = originalDataUrl;
+        statusBadge.textContent = "ORIGINAL";
+        statusBadge.style.display = "block";
+      } else {
+        statusBadge.style.display = "none";
+        renderPreview();
+      }
+    });
+
+    function resetAll() {
+      wbR = wbG = wbB = 1;
+      showingOriginal = false;
+      compareBtn.classList.remove("active");
+      statusBadge.style.display = "none";
+      sliderIds.forEach(id => sliders[id].value = 0);
+      updateReadouts();
+      renderPreview();
+    }
+    resetBtn.addEventListener("click", resetAll);
+
+    function scheduleRender() {
+      if (renderScheduled) return;
+      renderScheduled = true;
+      requestAnimationFrame(() => {
+        renderScheduled = false;
+        if (showingOriginal) {
+          showingOriginal = false;
+          compareBtn.classList.remove("active");
+          statusBadge.style.display = "none";
+        }
+        renderPreview();
+      });
+    }
+
+    function processPixels(src, dst, p) {
+      const s = src.data;
+      const d = dst.data;
+
+      const expMul = Math.pow(2, p.exposure);
+      const contrastFactor = (259 * (p.contrast + 255)) / (255 * (259 - p.contrast));
+      const tempR = 1 + (p.temp > 0 ? p.temp * 0.003 : 0);
+      const tempB = 1 + (p.temp < 0 ? -p.temp * 0.003 : 0);
+      const tintG = 1 + (p.tint < 0 ? -p.tint * 0.0025 : 0);
+      const tintM = 1 + (p.tint > 0 ? p.tint * 0.0025 : 0);
+
+      const satMul = 1 + p.saturation / 100;
+      const vibAmt = p.vibrance / 100;
+      const hasHueShift = p.hueRed !== 0 || p.hueGreen !== 0 || p.hueBlue !== 0;
+
+      for (let i = 0; i < s.length; i += 4) {
+        let r = s[i] * p.wbR * tempR * tintM * expMul;
+        let g = s[i + 1] * p.wbG * tintG * expMul;
+        let b = s[i + 2] * p.wbB * tempB * tintM * expMul;
+
+        const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+        if (p.highlights !== 0 && lum > 0.5) {
+          const weight = (lum - 0.5) * 2;
+          const adj = p.highlights * 0.6 * weight * weight;
+          r += adj; g += adj; b += adj;
+        }
+        if (p.shadows !== 0 && lum < 0.5) {
+          const weight = (0.5 - lum) * 2;
+          const adj = p.shadows * 0.6 * weight * weight;
+          r += adj; g += adj; b += adj;
+        }
+
+        if (p.contrast !== 0) {
+          r = contrastFactor * (r - 128) + 128;
+          g = contrastFactor * (g - 128) + 128;
+          b = contrastFactor * (b - 128) + 128;
+        }
+
+        r = Math.min(255, Math.max(0, r)) / 255;
+        g = Math.min(255, Math.max(0, g)) / 255;
+        b = Math.min(255, Math.max(0, b)) / 255;
+
+        if (p.vibrance !== 0 || p.saturation !== 0 || hasHueShift) {
+          const max = Math.max(r, g, b);
+          const min = Math.min(r, g, b);
+          const delta = max - min;
+          let l = (max + min) / 2;
+          let sat = 0;
+          let h = 0;
+
+          if (delta > 0.0001) {
+            sat = l > 0.5 ? delta / (2 - max - min) : delta / (max + min);
+            if (max === r) h = ((g - b) / delta + (g < b ? 6 : 0)) * 60;
+            else if (max === g) h = ((b - r) / delta + 2) * 60;
+            else h = ((r - g) / delta + 4) * 60;
+
+            if (hasHueShift && sat > 0.08) {
+              if (p.hueRed !== 0) {
+                const dist = Math.min(Math.abs(h - 0), Math.abs(h - 360));
+                if (dist < 40) h += p.hueRed * (1 - dist / 40);
+              }
+              if (p.hueGreen !== 0) {
+                const dist = Math.abs(h - 130);
+                if (dist < 50) h += p.hueGreen * (1 - dist / 50);
+              }
+              if (p.hueBlue !== 0) {
+                const dist = Math.abs(h - 245);
+                if (dist < 55) h += p.hueBlue * (1 - dist / 55);
+              }
+              h = (h + 360) % 360;
+            }
+
+            if (vibAmt !== 0) sat = sat + vibAmt * (1 - sat) * sat;
+            sat = Math.min(1, Math.max(0, sat * satMul));
+
+            const q = l < 0.5 ? l * (1 + sat) : l + sat - l * sat;
+            const pVal = 2 * l - q;
+            const hk = h / 360;
+            const hue2rgb = t => {
+              if (t < 0) t += 1;
+              if (t > 1) t -= 1;
+              if (t < 1 / 6) return pVal + (q - pVal) * 6 * t;
+              if (t < 1 / 2) return q;
+              if (t < 2 / 3) return pVal + (q - pVal) * (2 / 3 - t) * 6;
+              return pVal;
+            };
+            r = hue2rgb(hk + 1 / 3);
+            g = hue2rgb(hk);
+            b = hue2rgb(hk - 1 / 3);
+          }
+        }
+
+        d[i] = Math.round(r * 255);
+        d[i + 1] = Math.round(g * 255);
+        d[i + 2] = Math.round(b * 255);
+        d[i + 3] = s[i + 3];
+      }
+    }
+
+    function renderPreview() {
+      if (!previewOriginalData) return;
+      const out = ctx.createImageData(workCanvas.width, workCanvas.height);
+      processPixels(previewOriginalData, out, getParams());
+      ctx.putImageData(out, 0, 0);
+      previewImg.src = workCanvas.toDataURL("image/jpeg", 0.92);
+    }
+
+    // Full-Res Export (safe cap at 2400px on iOS to prevent Safari canvas memory crash)
+    exportBtn.addEventListener("click", () => {
+      if (!originalImage) return;
+      exportBtn.textContent = "Rendering...";
+      exportBtn.disabled = true;
+
+      setTimeout(() => {
+        const maxExport = 2400;
+        let w = originalImage.naturalWidth;
+        let h = originalImage.naturalHeight;
+        if (w > maxExport || h > maxExport) {
+          const scale = maxExport / Math.max(w, h);
+          w = Math.round(w * scale);
+          h = Math.round(h * scale);
+        }
+
+        const fullCanvas = document.createElement("canvas");
+        fullCanvas.width = w;
+        fullCanvas.height = h;
+        const fctx = fullCanvas.getContext("2d");
+        fctx.drawImage(originalImage, 0, 0, w, h);
+
+        const src = fctx.getImageData(0, 0, w, h);
+        const dst = fctx.createImageData(w, h);
+        processPixels(src, dst, getParams());
+        fctx.putImageData(dst, 0, 0);
+
+        const dataUrl = fullCanvas.toDataURL("image/jpeg", 0.95);
+        fullResImg.src = dataUrl;
+        downloadLink.href = dataUrl;
+        saveModal.classList.add("open");
+
+        exportBtn.textContent = "Save Full-Res";
+        exportBtn.disabled = false;
+      }, 30);
+    });
+
+    closeModalBtn.addEventListener("click", () => {
+      saveModal.classList.remove("open");
+    });
+  </script>
+</body>
+</html>
